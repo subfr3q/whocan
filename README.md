@@ -14,7 +14,7 @@ Requires Python 3, network access to a domain controller, and a bind account wit
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python ou_audit.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' --user auditor@example.test
+python whocan.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' --user auditor@example.test
 ```
 
 By default the connection uses LDAPS (port 636) with certificate validation. Enter the bind password at the prompt. Use `--ca-file path/to/ca.pem` for an internal CA outside your system trust store.
@@ -22,7 +22,7 @@ By default the connection uses LDAPS (port 636) with certificate validation. Ent
 ### Plain LDAP and pass-the-hash
 
 ```sh
-python ou_audit.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' \
+python whocan.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' \
   --user 'CORP\auditor' --no-ssl --hashes aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0
 ```
 
@@ -64,7 +64,7 @@ Pass `--raw` to skip both and print ACEs exactly as read — useful on a large O
 ## Trustee mode (`--trustee SID`)
 
 ```sh
-python ou_audit.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' \
+python whocan.py --host dc01.example.test --base 'OU=Support,DC=example,DC=test' \
   --user auditor@example.test --trustee S-1-5-21-100-200-300-1105
 ```
 

@@ -21,8 +21,6 @@ DACL_PRESENT_CONTROL_BIT = 0x04
 DACL_PROTECTED_CONTROL_BIT = 0x1000
 GENERIC_ALL_MASKS = (0x000F01FF, 0x10000000)
 
-# AD exposes GenericAll/GenericWrite either as the raw generic bit or as the
-# directory-specific mask the DC resolves it to; both must map to the same label.
 EXACT_MASKS = {
     0x000F01FF: "GenericAll", 0x10000000: "GenericAll",
     0x00020028: "GenericWrite", 0x40000000: "GenericWrite",
@@ -36,14 +34,13 @@ RIGHT_BITS = {
     0x10000000: "GenericAll", 0x40000000: "GenericWrite",
 }
 
-# Attribute GUIDs with a named attack technique attached.
 ATTACK_PROPERTY_GUIDS = {
-    "5b47d60f-6090-40b2-9f37-2a4de88f3063": "SHADOW_CREDENTIALS",       # msDS-KeyCredentialLink
-    "f3a64788-5306-11d1-a9c5-0000f80367c1": "TARGETED_KERBEROASTING",   # servicePrincipalName
-    "3f78c3e5-f79a-46bd-a0b8-9d18116ddc79": "RBCD_DELEGATION",          # msDS-AllowedToActOnBehalfOfOtherIdentity
+    "5b47d60f-6090-40b2-9f37-2a4de88f3063": "SHADOW_CREDENTIALS",       
+    "f3a64788-5306-11d1-a9c5-0000f80367c1": "TARGETED_KERBEROASTING",   
+    "3f78c3e5-f79a-46bd-a0b8-9d18116ddc79": "RBCD_DELEGATION",          
 }
 ATTACK_SELF_GUIDS = {
-    "bf9679c0-0de6-11d0-a285-00aa003049e2": "ADD_SELF_TO_GROUP",        # Self-Membership
+    "bf9679c0-0de6-11d0-a285-00aa003049e2": "ADD_SELF_TO_GROUP",        
 }
 
 
@@ -89,10 +86,6 @@ def attack_vectors_for(rights, object_type_guid):
     tags = set()
     if object_type_guid is None and rights & {"GenericAll", "WriteDacl", "WriteOwner"}:
         tags.add("FULL_TAKEOVER")
-    # GenericAll = every property + Self + every extended right.
-    # GenericWrite = every property + Self, but NOT extended rights.
-    # A plain WriteProperty/Self/ControlAccess ACE with no ObjectType is a
-    # non-object ACE, which already applies to every attribute by definition.
     covers_every_property = (
         "GenericAll" in rights or "GenericWrite" in rights
         or ("WriteProperty" in rights and object_type_guid is None)
@@ -149,11 +142,6 @@ def inspect_descriptor(raw_descriptor, trustee):
     if trustee is None:
         result["entries"] = [describe_entry(raw_ace) for raw_ace in descriptor["Dacl"].aces]
         return result
-    # Three independent grants let `trustee` reset the target's password: a
-    # scoped ForceChangePassword ACE, GenericAll (which includes every
-    # extended right), or an unscoped ControlAccess ACE (All Extended
-    # Rights). Matching only the first one misses the other two and reports
-    # a delegation as absent when it is not. Deny ACEs are not evaluated.
     reset_password_paths = {"explicit": set(), "inherited": set()}
     for raw_ace in descriptor["Dacl"].aces:
         ace_flags = raw_ace["AceFlags"]
@@ -200,8 +188,6 @@ def scan(connection, base, trustee=None):
             try:
                 object_row.update(inspect_descriptor(descriptor_values[0], trustee))
             except Exception:
-                # impacket's binary decoder raises several distinct exception
-                # types for truncated or unsupported descriptors/ACEs.
                 object_row["unchecked"] = "descriptor unreadable or unsupported"
         else:
             object_row["unchecked"] = "descriptor unavailable"
